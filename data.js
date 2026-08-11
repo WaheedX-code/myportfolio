@@ -47,7 +47,7 @@ const EXPERIENCE = [
   {
     role: "Security Engineering Intern",
     org: "Expadox Lab",
-    date: "2026 — Present",
+    date: "May 2026 - July 2026",
     points: [
       "Led a cross-functional team (Security, DevOps, Cloud) as Security Engineer on OpsShield, a multi-tenant Paystack-integrated ops platform; conducted full-surface threat modeling across 25+ API routes, tracked and drove resolution of 20+ security findings (auth, IDOR, audit-log integrity, payment webhoook handling), and shipped the product to a live production domain within a 3-week deadline", 
       "Independently architected and delivered SecOpsAI, a production-grade SOC detection platform with an adversarially hardened ML model, secured REST API, and automated response pipeline",
