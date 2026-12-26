@@ -1,89 +1,61 @@
-function renderAlertFeed() {
-  const feed = document.getElementById("alertFeed");
-  ALERTS.forEach((alert, index) => {
-    const item = document.createElement("li");
-    item.style.animationDelay = `${index * 0.35}s`;
-    item.innerHTML = `
-      <span class="alert-time">${alert.time}</span>
-      <span class="alert-level level-${alert.level}">${alert.label}</span>
-      <span class="alert-msg">${alert.msg}</span>
-    `;
-    feed.appendChild(item);
+// Interactive risk register: threat -> fix -> proof
+const REGISTER = [
+  { threat: "A JWT algorithm-confusion weakness in OpsShield's authentication could let an attacker forge trusted tokens.",
+    fix: "Token verification hardened so only the expected algorithm and signing material are accepted.",
+    proof: "Tracked in the findings log with severity, root cause and a verified fix checked against the actual commit diff." },
+  { threat: "Refresh tokens were stored in plaintext, so a database leak would hand attackers live session material.",
+    fix: "Token storage redesigned so leaked database contents no longer yield usable credentials.",
+    proof: "Fix verified in code review against the diff, not the commit message — one partially-implemented fix was caught this way." },
+  { threat: "A broken audit-chain check falsely reported integrity on a live admin endpoint — the tamper-evidence control was lying.",
+    fix: "Chain verification corrected so altered records are actually detected and reported.",
+    proof: "Re-tested on the live endpoint; integrity reporting now matches the underlying records." },
+  { threat: "Any organisation member could reassign tasks or bypass approval via direct status manipulation in the task workflow.",
+    fix: "Horizontal-privilege gap escalated and closed with server-side authorization on the approval path.",
+    proof: "Mapped to the feature's named threat model and verified closed in the 28-finding remediation log." }
+];
+const detail = document.getElementById("regDetail");
+const rows = document.querySelectorAll(".reg-row");
+function showReg(i) {
+  const r = REGISTER[i];
+  detail.innerHTML = "<b>Threat</b><br>" + r.threat + "<br><b>Fix</b><br>" + r.fix + "<br><b>Proof</b><br>" + r.proof;
+  rows.forEach((row, j) => {
+    row.classList.toggle("active", j === i);
+    row.setAttribute("aria-selected", j === i ? "true" : "false");
   });
 }
+rows.forEach(row => row.addEventListener("click", () => showReg(Number(row.dataset.reg))));
+showReg(0);
 
-function renderSkills() {
-  const grid = document.getElementById("skillsGrid");
-  SKILLS.forEach((group) => {
-    const card = document.createElement("div");
-    card.className = "skill-card";
-    const items = group.items.map((item) => `<li>${item}</li>`).join("");
-    card.innerHTML = `<h3>${group.title}</h3><ul>${items}</ul>`;
-    grid.appendChild(card);
-  });
+// Mobile menu
+const menuBtn = document.getElementById("menuBtn");
+const nav = document.getElementById("nav");
+menuBtn.addEventListener("click", () => {
+  const open = nav.classList.toggle("open");
+  menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+});
+nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+  nav.classList.remove("open");
+  menuBtn.setAttribute("aria-expanded", "false");
+}));
+
+// Scroll reveal + animated counters (respect reduced motion)
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function countUp(el) {
+  const target = Number(el.dataset.count);
+  if (reduced) { el.textContent = target; return; }
+  const start = performance.now(), dur = 1100;
+  (function tick(now) {
+    const p = Math.min((now - start) / dur, 1);
+    el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(tick);
+  })(start);
 }
-
-function renderTimeline() {
-  const timeline = document.getElementById("timeline");
-  EXPERIENCE.forEach((entry) => {
-    const item = document.createElement("li");
-    item.className = "timeline-item";
-    const points = entry.points.map((point) => `<li>${point}</li>`).join("");
-    item.innerHTML = `
-      <div class="timeline-head">
-        <h3 class="timeline-role">${entry.role}</h3>
-        <span class="timeline-org">${entry.org}</span>
-        <span class="timeline-date">${entry.date}</span>
-      </div>
-      <ul>${points}</ul>
-    `;
-    timeline.appendChild(item);
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    e.target.querySelectorAll("[data-count]").forEach(countUp);
+    io.unobserve(e.target);
   });
-}
-
-function renderProjects() {
-  const list = document.getElementById("projectsList");
-  PROJECTS.forEach((project) => {
-    const card = document.createElement("article");
-    card.className = "project-card";
-    const stack = project.stack.map((tech) => `<span class="stack-tag">${tech}</span>`).join("");
-    const points = project.points.map((point) => `<li>${point}</li>`).join("");
-    card.innerHTML = `
-      <div class="project-head">
-        <h3 class="project-name">${project.name}</h3>
-      </div>
-      <p class="project-tagline">${project.tagline}</p>
-      <div class="project-stack">${stack}</div>
-      <ul class="project-points">${points}</ul>
-      <div class="project-why">
-        <h4>Why ${project.name}?</h4>
-        <p>${project.why}</p>
-      </div>
-    `;
-    list.appendChild(card);
-  });
-}
-
-function renderCaseFiles() {
-  const grid = document.getElementById("caseGrid");
-  CASE_FILES.forEach((entry) => {
-    const card = document.createElement("article");
-    card.className = "case-card";
-    const tags = entry.tags.map((tag) => `<span class="case-tag">${tag}</span>`).join("");
-    card.innerHTML = `
-      <div class="case-top">
-        <h3 class="case-title">${entry.title}</h3>
-        <span class="case-year">${entry.year}</span>
-      </div>
-      <p>${entry.summary}</p>
-      <div class="case-tags">${tags}</div>
-    `;
-    grid.appendChild(card);
-  });
-}
-
-renderAlertFeed();
-renderSkills();
-renderTimeline();
-renderProjects();
-renderCaseFiles();
+}, { threshold: 0.15 });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
